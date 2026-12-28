@@ -7,6 +7,10 @@ description: 编译与调试原版 Orca 电脑端、独立鸿蒙手机端、iOS 
 
 从仓库根目录执行。若技能单独安装，先定位含 upstream、desktop、phone 的检出。未获授权的环境可做上游开发和桌面解析测试。涉及设备、账号、签名、部署时使用该环境已有的授权入口。不要将真实配对链接、手机号、令牌、账号目录、聊天正文或签名材料写入仓库或日志。
 
+## 0. 取得完整 SDK
+
+先读 [首次拉取说明](../../BUILD.md) 和 [VibeKits 服务端接入](../../docs/VIBEKITS_SERVER.md)。先按指南拉取 sdk/vibekits 子模块并运行 python3 -B sdk/check.py。子模块锁定账号客户端底座、平台输入与服务端历史说明。平台工具链、账号和签名材料由开发环境提供。
+
 ## 1. 固定源码
 
 - 原版 Orca 使用 v1.4.323，提交 d0ea8932dcc60124d16507afa9c7b3b31a541d27。公开仓的 upstream 目录树应为 37adfc3635876102bd3a5daba5c2838649613cb1。部分构建工具读取原仓 Git 元数据，构建时使用单独的同版 Git 检出 U。
@@ -59,74 +63,11 @@ flutter test test/orca_windows_listener_test.dart
 
 ## 3. 手机构建输入
 
-三条脚本以 macOS 为构建主机。先导出以下环境变量，不要把变量实际值提交进仓库。未准备齐私有输入时只能验证上游组件和公开网关。
+在仓库根目录按 [BUILD.md](../../BUILD.md) 选择目标。独立桌面原仓的 U 仅供电脑端构建。执行 source sdk/env.sh 后手机脚本自动使用仓内 upstream、手机桥和已核对的 SDK。无需本机旧版 HAP、已安装的 Mac Orca 或同事的构建缓存。保留原版页面清单和原生库哈希检查。每个目标使用一个新 W。
 
-| 变量 | 来源 |
-|---|---|
-| U、R | 独立原版 Git 目录、已授权 VibeKits 完整检出 |
-| B、W、O | 外部缓存根、未创建的本轮输出、当前仓的 phone 目录 |
-| X | 经验证的原生输入根，需与移动快照一致 |
-| VK_FRONTEND | 配套 SDK 的已校验 original_frontend 资源目录 |
-| SESSION_NAME、SESSION_ID、SCOPE | 本次执行者真实会话与已登记构建范围，由 R/tool/check_build_executor_qualification.py 核验 |
-| SDK、CLI、JAVA_HOME | Flutter OH 检出、DevEco CLI、JDK 17。SDK 固定到 eea47c62cc5ff1000db068306ffe7279d53e889b |
-
-确认 python3.12、Node、npm、Git、平台 SDK 已安装。B/shared 下准备对应 Flutter SDK 和离线 pub-cache。运行下列预检。脚本使用已验签的 Mac Orca 安装内的 mobile-web，stage-mobile.mjs 核原版 1.4.323 的清单 buildId、资源长度和哈希。自行构建的清单不同先调查差异，不能移除校验。
-
-```bash
-cd "$PUBLIC_ROOT"
-git -C "$R" cat-file -e 'a73399b32b4293b3d67258f3c48c64521a08755c^{commit}'
-codesign --verify --deep --strict /Applications/Orca.app
-test -f /Applications/Orca.app/Contents/Resources/app.asar.unpacked/out/mobile-web/manifest.json
-test -d "$VK_FRONTEND" && test -d "$B" && test -d "$X"
-export W="$B/orca-$(date +%Y%m%d-%H%M%S)"
-```
-
-### 鸿蒙 ARM64
-
-X 需要已审核的 source、deps、vcpkg、target、link660.sh 和冻结的 orca749-x5 原生库输入及摘要。需要 Rust 1.90.0 OHOS 环境、DevEco NDK、B/vibekits-companion/flutter-ohos-webview-5a9d005。先确认 X/link660.sh 的输入输出均指向本轮专用环境。构建脚本使用 APFS 克隆，使用同卷工作区。
-
-```bash
-export root="$B/orca-native-$(date +%Y%m%d-%H%M%S)"
-bash "$O/mobile/build-native.sh"
-bash "$O/build-mobile.sh"
-python3.12 -B "$O/mobile/verify.py"
-hdc list targets -v
-```
-
-核对 W/source/build/ohos/hap/entry-default-unsigned.hap 的包名 com.newlinksz.orca、ARM64 原生库和权限。使用自己的 DevEco 签名环境和覆盖该目标的匹配 Profile 签名并验签。仅对已核对的设备执行 hdc -t "$TARGET" install -r "$SIGNED_HAP"。保留独立 VibeKits 应用和它的登录状态。不要把未签包当作可安装包。
-
-### iOS 模拟器
-
-使用 Apple Silicon、Xcode、CocoaPods、Rust 1.97.1、aarch64-apple-ios-sim 和 B/shared/npm-10.9.3。NATIVE_COPY 是 B 下包含 client 和 shared 的一次性完整副本，不含 Git 元数据。导出专用 CARGO_TARGET_DIR 和 TMPDIR。VCPKG_ROOT/installed/arm64-ios/lib 需包含模拟器平台的 vpx、yuv、opus、jpeg 静态库，SIM_SODIUM 指向模拟器 libsodium.a。仅有 arm64 架构不够，脚本要求 Mach-O 平台 7。
-
-```bash
-xcrun simctl list devices available
-# 选择已有专用模拟器并设置 SIMULATOR_ID，必要时先开机
-xcrun simctl bootstatus "$SIMULATOR_ID" -b
-bash "$O/mobile/build-ios-peer.sh"
-export ORCA_SIM_PEER="$CARGO_TARGET_DIR/aarch64-apple-ios-sim/debug/liblibrustdesk.a"
-export ORCA_SIM_PEER_SHA256="$(shasum -a 256 "$ORCA_SIM_PEER" | awk '{print $1}')"
-bash "$O/build-ios-simulator.sh"
-APP="$W/DerivedData/Build/Products/Debug-iphonesimulator/Runner.app"
-xcrun nm -gU "$APP/Runner" | grep ' T _vibekits_mobile_peer_'
-xcrun simctl install "$SIMULATOR_ID" "$APP"
-xcrun simctl launch "$SIMULATOR_ID" com.newlinksz.orca
-```
-
-必须同时导出 call 和 free。未指定 ORCA_SIM_PEER 的产物仅可验账号界面。模拟器联通不计作蜂窝真机测试。
-
-### Android PAD
-
-设置 ANDROID_HOME、JAVA_HOME、VK_PAD_NATIVE_MANIFEST 和 VK_CLUSTER_DEFINES，分别对应 Android SDK、JDK、已核验的 ARM64 组件清单和同环境集群定义。准备 Build Tools 36.0.0 和 B/shared/gradle-home 下的 Gradle 8.14.3 离线缓存。另选一个新 W。
-
-```bash
-bash "$O/build-pad.sh"
-APK="$W/source/build/app/outputs/flutter-apk/app-profile.apk"
-apksigner verify --print-certs "$APK"
-adb devices -l
-```
-
-确认设备序列号、应用 ID 和已有签名一致，再执行 adb -s "$SERIAL" install -r "$APK"。签名不匹配时停止覆盖并核对原渠道，不能卸载清数据。
+- 鸿蒙运行 bash phone/build-mobile.sh，再用 python3.12 -B phone/mobile/verify.py 核实独立身份、权限和原生库。输出在 W，旧版 build-native.sh 仅供原维护环境重做底层库，不属于正常拉取流程。使用专属 Profile 和证书签名并验签，核准目标后用 hdc -t "$TARGET" install -r "$SIGNED_HAP"。
+- Android PAD 运行 bash phone/build-pad.sh。对 W/source/build/app/outputs/flutter-apk/app-profile.apk 用 apksigner verify --print-certs 检查签名，与原应用相同后再执行 adb -s "$SERIAL" install -r "$APK"。
+- iOS 模拟器使用 [编译说明中的原生 peer 步骤](../../BUILD.md)。静态库必须属于模拟器平台 7。运行 xcrun simctl bootstatus "$SIMULATOR_ID" -b，用 xcrun simctl install "$SIMULATOR_ID" "$W/DerivedData/Build/Products/Debug-iphonesimulator/Runner.app" 安装，执行 xcrun simctl launch "$SIMULATOR_ID" com.newlinksz.orca。无 call 和 free 导出时仅能验账号页面。
 
 ## 4. 从手机接通电脑
 

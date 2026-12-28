@@ -1,0 +1,4 @@
+[submodule "sdk/vibekits"]
+    path = sdk/vibekits
+    url = https://github.com/caucy2026/vibekits.git
+    branch = codex/orca-sdk-3069

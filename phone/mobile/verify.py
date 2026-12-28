@@ -18,10 +18,10 @@ with zipfile.ZipFile(hap) as z:
    data=data.replace(b'<script src="/bridge.js"></script>',b'')
   assert sha(data)==a['sha256']
  assert z.read(prefix+'bridge.js')==(W/'bridge.js').read_bytes()
- for name,digest in json.load(open(Path(os.environ['X'])/'orca749-x5/build/frozen-inputs.json'))['nativeLibrarySha256'].items():
+ for name,digest in json.load(open(Path(os.environ['X'])/'ohos/native.json')).items():
   if name=='liblibrustdesk.so':digest=(O/'mobile/native.sha256').read_text().strip()
   assert sha(z.read('libs/arm64-v8a/'+name))==digest
  print(app['bundleName'],app['versionCode'],len(manifest['routes']),len(manifest['assets']),sha(hap.read_bytes()))
-dest=O/'artifacts'/(app['bundleName']+'-1.4.323-5-unsigned.hap')
+dest=W/(app['bundleName']+'-1.4.323-5-unsigned.hap')
 if not dest.exists():shutil.copyfile(hap,dest)
 assert sha(dest.read_bytes())==sha(hap.read_bytes())

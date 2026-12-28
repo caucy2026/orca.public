@@ -41,14 +41,11 @@ edit('ohos/entry/src/main/ets/platform/CompanionPlatform.ets',"this.peer = new C
     this.peer = new CompanionPeer(peerBase + '/account-peer-native');""")
 edit('lib/diagnostics/mobile_flight_recorder.dart','0.1.0+753','1.4.323+5')
 native=p/'ohos/entry/libs/arm64-v8a';native.mkdir(parents=True)
-with zipfile.ZipFile(X/'orca749-x5/signed/entry-default.hap') as z:
- for name,digest in json.load(open(X/'orca749-x5/build/frozen-inputs.json'))['nativeLibrarySha256'].items():
-  if name=='liblibrustdesk.so':
-   raw=(O/'artifacts'/name).read_bytes()
-   digest=(O/'mobile/native.sha256').read_text().strip()
-  else:raw=z.read('libs/arm64-v8a/'+name)
-  assert hashlib.sha256(raw).hexdigest()==digest
-  (native/name).write_bytes(raw)
+for name,digest in json.load(open(X/'ohos/native.json')).items():
+ if name=='liblibrustdesk.so':assert digest==(O/'mobile/native.sha256').read_text().strip()
+ raw=(X/'ohos'/name).read_bytes()
+ assert hashlib.sha256(raw).hexdigest()==digest
+ (native/name).write_bytes(raw)
 sys.path.insert(0,str(p/'tool'))
 from mobile_native_component_inputs import verify_native_cluster
 verify_native_cluster(native/'liblibrustdesk.so',X/'source/client/res/production-cluster-defines.json')
