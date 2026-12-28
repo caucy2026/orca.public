@@ -1,0 +1,11 @@
+--- a/src/harness_mobile_account_peer.rs
++++ b/src/harness_mobile_account_peer.rs
+@@ -348,7 +348,7 @@
+         // Harmony's unoptimized carrier futures can exhaust the default
+         // native thread stack before the first connection is established.
+         let builder=std::thread::Builder::new().name("account-peer-lease".into());
+-        #[cfg(target_env="ohos")]
++        #[cfg(any(target_env="ohos",all(target_os="ios",target_abi="sim")))]
+         let builder=builder.stack_size(8 * 1024 * 1024);
+         let started=builder.spawn(move||{
+             #[tokio::main(flavor="current_thread")]

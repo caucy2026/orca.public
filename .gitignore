@@ -1,0 +1,10 @@
+/phone/artifacts/
+/desktop/.dart_tool/
+/desktop/build/
+/desktop/pubspec.lock
+*.p12
+*.pfx
+*.jks
+*.mobileprovision
+.DS_Store
+.env

@@ -1,0 +1,17 @@
+--- a/src/harness_mobile_account_peer.rs
++++ b/src/harness_mobile_account_peer.rs
+@@ -242,7 +242,13 @@
+             if std::fs::symlink_metadata(&identity).is_ok_and(|m|m.file_type().is_symlink()){return Err("PEER_IDENTITY_PERSISTENCE");}
+             if identity.exists(){Config::read_persisted_id().map_err(|_|"PEER_IDENTITY_PERSISTENCE")?;}
+             else {
+-                crate::vibekits_harness_relay::ensure_independent_identity(None);
++                // A new independent Orca sandbox must not adopt the hardware-derived
++                // VibeKits ID. Never change an existing installation on reconnect.
++                let fresh = if cfg!(target_env="ohos") && path.parent().is_some_and(|p| p.ends_with("orca-mobile-v1")) {
++                    use hbb_common::rand::Rng;
++                    Some(hbb_common::rand::thread_rng().gen_range(1_000_000_000_u64..=5_294_967_295_u64).to_string())
++                } else { None };
++                crate::vibekits_harness_relay::ensure_independent_identity(fresh.as_deref());
+                 if Config::get_existing_key_pair().is_none() {
+                     Config::create_persisted_key_pair_for_new_identity().map_err(|_|"PEER_IDENTITY_PERSISTENCE")?;
+                 }

@@ -1,0 +1,38 @@
+diff --git a/lib/features/dev_tools/domain/harness_account_original_sdk_gateway.dart b/lib/features/dev_tools/domain/harness_account_original_sdk_gateway.dart
+index 66eeb1914..9a2464312 100644
+--- a/lib/features/dev_tools/domain/harness_account_original_sdk_gateway.dart
++++ b/lib/features/dev_tools/domain/harness_account_original_sdk_gateway.dart
+@@ -1,3 +1,4 @@
++import 'orca_mobile_channel.dart';
+ import 'orca_account_bridge.dart';
+ import 'antigravity_pending_requests.dart';
+ import 'agent_cli_service.dart';
+@@ -75,6 +76,7 @@ abstract interface class HarnessAccountRelayFileAuthority implements HarnessAcco
+ /// trusted local GUI authority establishes this owner. Original workspace/tool/approval services still
+ /// execute operations; this class never creates an execution or room grant.
+ final class HarnessAccountOriginalSdkGateway {
++  final _orcaMobile = OrcaMobileChannel();
+   HarnessAccountOriginalSdkGateway({required this.sdk,required this.owners,
+     this.readDesktopNavigation,this.readArchivedSessionIds,
+     required HarnessAccountNativeSourceAdmission initial,required this.admit,required this.isCurrent,this.isSdkOwnerCurrent,this.acquireCreation,this.releaseCreation,this.onClose,this.uploadReceiver,this.peerAccessClaims,this.admitPeerAccess,this.admitCurrent,this.admitPeerAccessCurrent,
+@@ -1080,7 +1082,11 @@ final class HarnessAccountOriginalSdkGateway {
+         if(!_isPhoneCollaboration||_initial==null||_queue!=null||_provePeerSource==null)throw StateError('ORCA_PHONE_PEER_ONLY');
+         await _provePeerSource();
+         _active(id);
+-        final value=await OrcaAccountBridge.call(endpoint.substring('vibekitsOrca/'.length),payload['args'] as Map,()=>_active(id));
++        final action=endpoint.substring('vibekitsOrca/'.length);
++        final args=payload['args'] as Map;
++        final value=action.startsWith('mobile/')
++            ? await _orcaMobile.call(action.substring(7),args,()=>_active(id))
++            : await OrcaAccountBridge.call(action,args,()=>_active(id));
+         await _proof(requestId:id);
+         _active(id);
+         return {'ok':true,'value':value};
+@@ -2563,6 +2569,7 @@ final class HarnessAccountOriginalSdkGateway {
+   }
+   Future<void> close()=>_closing??=()async{
+     if(_closed)return;_closed=true;_selectedCodex=null;
++    _orcaMobile.close();
+     final cli = desktopCliService ?? _fallbackCliService;
+     if (cli != null && _ownedCliTaskIds.isNotEmpty) {
+       final taskIds = _ownedCliTaskIds.toList();
