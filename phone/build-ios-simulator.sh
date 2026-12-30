@@ -13,7 +13,7 @@ python3.12 -B "$R/tool/check_build_executor_qualification.py" --repository "$R" 
 mkdir "$W";mkdir "$W/tmp" "$W/deps"
 export TMPDIR="$W/tmp" npm_config_cache="$W/npm" CI=true
 cd "$R/apps/mobile-companion"
-python3.12 -B tool/prepare_monorepo_app_source.py --ref a73399b32b4293b3d67258f3c48c64521a08755c --report "$W/inputs.json" --output "$W/source"
+python3.12 -B tool/prepare_monorepo_app_source.py --ref "$ORCA_MOBILE_REF" --report "$W/inputs.json" --output "$W/source"
 python3.12 -B tool/stage_original_frontend.py --bundle "${VK_FRONTEND:?validated companion frontend}" --workspace "$W/source" --repository "$R" --report "$W/frontend.json"
 cd "$O"
 cp mobile/package*.json "$W/deps/"

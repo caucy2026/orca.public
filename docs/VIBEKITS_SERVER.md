@@ -10,7 +10,7 @@ Orca 手机界面 → 手机本地桥 → VibeKits 同账号 peer → VibeKits �
 
 ## 服务器文件在哪里
 
-以下路径相对于 sdk/vibekits。账号底座以 a73399b32 的 apps/mobile-companion 为准。可用 git -C sdk/vibekits show a73399b32:apps/mobile-companion/lib/main.dart 查阅冻结版本。
+以下路径相对于 sdk/vibekits。账号底座以 cf95f3c7c 的 apps/mobile-companion 为准。可用 git -C sdk/vibekits show cf95f3c7c:apps/mobile-companion/lib/main.dart 查阅冻结版本。
 
 | 查什么 | 代码或配置 |
 |---|---|

@@ -11,8 +11,14 @@ import { DirectRpcClient } from 'orca/mobile/src/transport/rpc/direct-rpc-client
 import { createBridgeHost } from 'orca/mobile/src/mobile-web-shell/host-bridge/bridge-host'
 import { parsePairingCode } from 'orca/src/shared/remote-runtime/pairing/pairing'
 import manifest from 'mobile-manifest'
+import {createRouteRecovery} from './route-recovery.mjs'
 const no = () => {}
 let client, bridge
+const recovery=createRouteRecovery({
+  state:()=>client?.getState(),
+  hidden:()=>document.hidden,
+  wake:()=>client?.notifyForeground('focus')
+})
 const channel = {onmessage:null,postMessage:(s:string)=>bridge?.receive(s)}
 globalThis.orcaBridge=channel
 globalThis.startOrca=(config)=>{
@@ -23,7 +29,7 @@ globalThis.startOrca=(config)=>{
   const hostId=config.device
   const endpoint='ws://'+location.host+'/wire/'+config.key
   client=new DirectRpcClient(endpoint,offer.deviceToken,offer.publicKeyB64,{hostId,
-    onStateChange:(state)=>globalThis.OrcaStatus.postMessage(state)})
+    onStateChange:(state)=>{recovery.stateChanged(state);globalThis.OrcaStatus.postMessage(state)}})
   const grants=Array.from(new Set(manifest.routes.flatMap(r=>r.grants)))
   bridge=createBridgeHost({
     client,sessionEstablished:false,sessionId:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join(""),buildId:manifest.buildId,
@@ -42,7 +48,11 @@ globalThis.startOrca=(config)=>{
     onPageReady:no,onPagePainted:no,onPageBackClaim:no,onPageLocation:no
   })
 }
-addEventListener('pagehide',()=>{bridge?.dispose();client?.close()})
-globalThis.orcaNetworkChanged=()=>client?.notifyForeground('network-change')
+addEventListener('pagehide',()=>{recovery.stop();bridge?.dispose();client?.close()})
+globalThis.orcaNetworkChanged=()=>{
+  if(!client)return
+  recovery.changed()
+  if(client.getState()!=='reconnecting')client.notifyForeground('network-change')
+}
 addEventListener('online',globalThis.orcaNetworkChanged)
-addEventListener('visibilitychange',()=>{if(!document.hidden)client?.notifyForeground('app-resume')})
+addEventListener('visibilitychange',()=>{if(document.hidden)recovery.stop();else client?.notifyForeground('app-resume')})

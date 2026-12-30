@@ -13,16 +13,16 @@ git -C sdk/vibekits fetch origin main:refs/remotes/origin/main
 python3 -B sdk/check.py
 ```
 
-已有检出先确认无未提交改动，运行 git pull --ff-only，再从 submodule update 开始。只更新所列子模块，不加 --remote。请勿浅克隆 SDK，手机工程会从其历史提交提取底座。若缺失 a73399b32，请在浅克隆的 sdk/vibekits 中执行 git fetch --unshallow origin。若连接中断，恢复网络后重新运行子模块更新。不要删除有本地修改的目录。
+已有检出先确认无未提交改动，运行 git pull --ff-only，再从 submodule update 开始。只更新所列子模块，不加 --remote。请保留 SDK 的 origin/main 引用，准备工具需要从中读取资源预算。若连接中断，恢复网络后重新运行子模块更新。不要删除有本地修改的目录。
 
-检查器只读，不编译、安装或登录。成功输出包含 2219 files、163240164 bytes 和 SDK 摘要。另核原版 Git 树、手机底座、桌面网关和准备工具。此结果只代表项目文件核对通过。
+检查器只读，不编译、安装或登录。成功输出包含 2219 files、163240164 bytes 和 SDK 摘要。另核原版 Git 树、手机底座、桌面网关和准备工具。三个手机构建入口统一由 sdk/check.py --print-ref 读取固定 SDK 的 0.1.0+755 底座，不再单独导出旧版 753。此结果只代表项目文件核对通过。
 
 | 内容 | 拉取后的路径 |
 |---|---|
 | 原版 Mac、Windows、手机页面 | upstream |
 | 桌面分派及监听 | desktop 与 sdk/vibekits/lib/features/dev_tools/domain |
 | 独立手机应用入口 | phone |
-| 手机底座 | sdk/vibekits 的 a73399b32 提交下 apps/mobile-companion |
+| 手机底座 | sdk/vibekits 的 cf95f3c7c 提交下 apps/mobile-companion |
 | VibeKits 依赖 | sdk/vibekits/apps/orca-sdk，以下简写为 X |
 | 原版移动页面和配套前端 | X/mobile-web、X/frontend |
 | 鸿蒙 ARM64 库、摘要、WebView 源码 | X/ohos、X/webview |
@@ -61,3 +61,15 @@ bash phone/build-ios-simulator.sh
 ```
 
 iOS 依赖若未初始化 CocoaPods 索引，先在自己的开发机完成初始化。调试和部署见[完整技能](skills/orca-vibekits/SKILL.md)。本轮只进行文件同步与静态核对，未重新编译或部署。
+
+
+## 只检查，不编译
+
+从根目录运行。B 沿用上面的可写目录。Python 在临时副本执行手机路由和平台路径转换，退出时移除副本。Node 测试使用可控时钟，不连接实际账号。
+
+```bash
+python3.12 -B tests/check_phone_inputs.py
+node --test tests/network-recovery.test.mjs
+```
+
+检查通过不代表三秒切网或四台电脑实测通过。Windows 能读历史却无法发送时，先看 [Codex 目录诊断](docs/WINDOWS_CODEX.md)。

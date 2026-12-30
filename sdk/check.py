@@ -4,7 +4,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 PIN = 'cf95f3c7c41b3c7de977afca5b12646de63aff27'
-MOBILE = 'a73399b32b4293b3d67258f3c48c64521a08755c'
+MOBILE = PIN
 TREE = '5d5f8b3f6c28393dd374408b35c009bda52bef2b'
 UPSTREAM = '37adfc3635876102bd3a5daba5c2838649613cb1'
 
@@ -19,7 +19,7 @@ def check(repo):
         raise SystemExit('SDK missing. Run git submodule update --init --filter=blob:none -- sdk/vibekits')
     if git(repo,'rev-parse','HEAD') != PIN or git(repo,'rev-parse','HEAD:apps/orca-sdk') != TREE:
         raise SystemExit('Wrong SDK revision. Restore the pinned submodule without discarding local changes.')
-    if git(repo,'rev-parse',MOBILE+':apps/mobile-companion') != '3028851c4739e0388a69565a947811711b7ceff3':
+    if git(repo,'rev-parse',MOBILE+':apps/mobile-companion') != '75446ff246884ef46914ea93b15c4dc447453d6c':
         raise SystemExit('Mobile base mismatch')
     git(repo,'cat-file','-e','origin/main:tool/source_prepare_budget.py')
     if git(BASE.parent,'rev-parse','HEAD:upstream') != UPSTREAM:
@@ -57,4 +57,7 @@ def check(repo):
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--repo',type=Path,default=BASE/'vibekits')
-    check(ap.parse_args().repo.resolve())
+    ap.add_argument('--print-ref',action='store_true', help='Output only the locked mobile revision')
+    args=ap.parse_args()
+    if args.print_ref: print(MOBILE)
+    else: check(args.repo.resolve())

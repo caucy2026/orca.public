@@ -13,7 +13,7 @@ mkdir "$W"; mkdir "$W/tmp" "$W/deps"
 export TMPDIR="$W/tmp" PUB_CACHE="$B/shared/pub-cache" HVIGOR_USER_HOME="$W/hvigor-home" DEVECO_NODE_HOME="$CLI/tool/node" DEVECO_SDK_HOME="$CLI/sdk" OHOS_SDK_HOME="$CLI/sdk" HOS_SDK_HOME="$CLI/sdk" OHOS_NDK_HOME="$CLI/sdk/default/openharmony" npm_config_cache="$W/npm-cache" CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 export PATH="$SDK/bin:$CLI/bin:$CLI/tool/node/bin:$JAVA_HOME/bin:$PATH"
 cd "$R/apps/mobile-companion"
-python3.12 -B tool/prepare_monorepo_app_source.py --ref a73399b32b4293b3d67258f3c48c64521a08755c --report "$W/inputs.json" --output "$W/source"
+python3.12 -B tool/prepare_monorepo_app_source.py --ref "$ORCA_MOBILE_REF" --report "$W/inputs.json" --output "$W/source"
 python3.12 -B tool/stage_original_frontend.py --bundle "${VK_FRONTEND:?validated companion frontend}" --workspace "$W/source" --repository "$R" --report "$W/frontend.json"
 python3.12 -B "$O/../sdk/paths.py" ohos
 cd "$O"
